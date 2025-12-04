@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DaiP智能聊天室 - 注册</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .register-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .register-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .register-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .register-subtitle {
+            font-size: 16px;
+            color: #666;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .register-button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .register-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .register-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .error-message {
+            background-color: #fee;
+            color: #c33;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        .login-link {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .login-link a {
+            color: #667eea;
+            text-decoration: none;
+        }
+        
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+        
+        .nickname-check {
+            margin-top: 8px;
+            font-size: 14px;
+            height: 20px;
+        }
+        
+        .nickname-check.available {
+            color: #4caf50;
+        }
+        
+        .nickname-check.unavailable {
+            color: #f44336;
+        }
+        
+        @media (max-width: 480px) {
+            .register-container {
+                padding: 30px 20px;
+            }
+            
+            .register-title {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="register-container">
+        <div class="register-header">
+            <h1 class="register-title">DaiP智能聊天室</h1>
+            <p class="register-subtitle">创建账号，开始聊天</p>
+        </div>
+        
+        {% if error %}
+        <div class="error-message">
+            {{ error }}
+        </div>
+        {% endif %}
+        
+        <form id="register-form" action="/register" method="post">
+            <div class="form-group">
+                <label class="form-label" for="username">用户名</label>
+                <input type="text" id="username" name="username" class="form-input" placeholder="请设置用户名" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="password">密码</label>
+                <input type="password" id="password" name="password" class="form-input" placeholder="请设置密码" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="confirm_password">确认密码</label>
+                <input type="password" id="confirm_password" name="confirm_password" class="form-input" placeholder="请再次输入密码" required>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="nickname">昵称</label>
+                <input type="text" id="nickname" name="nickname" class="form-input" placeholder="请设置聊天昵称" required>
+                <div id="nickname-check" class="nickname-check"></div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label" for="server">服务器地址</label>
+                <select id="server" name="server" class="form-input" required>
+                    {% for server in servers %}
+                    <option value="{{ server.url }}">{{ server.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <button type="submit" id="register-button" class="register-button">注册</button>
+            
+            <div class="login-link">
+                已有账号？<a href="/">返回登录</a>
+            </div>
+        </form>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const nicknameInput = document.getElementById('nickname');
+            const nicknameCheck = document.getElementById('nickname-check');
+            const registerForm = document.getElementById('register-form');
+            const passwordInput = document.getElementById('password');
+            const confirmPasswordInput = document.getElementById('confirm_password');
+            
+            // 昵称唯一性检查
+            nicknameInput.addEventListener('input', function() {
+                const nickname = this.value.trim();
+                if (nickname.length > 0) {
+                    fetch('/api/check_nickname', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ nickname: nickname })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.available) {
+                            nicknameCheck.textContent = '✓ 昵称可用';
+                            nicknameCheck.className = 'nickname-check available';
+                        } else {
+                            nicknameCheck.textContent = '✗ 昵称已被使用';
+                            nicknameCheck.className = 'nickname-check unavailable';
+                        }
+                    })
+                    .catch(err => {
+                        console.error('检查昵称失败:', err);
+                    });
+                } else {
+                    nicknameCheck.textContent = '';
+                }
+            });
+            
+            // 表单提交处理
+            registerForm.addEventListener('submit', function(e) {
+                // 基本验证
+                const username = document.getElementById('username').value.trim();
+                const password = passwordInput.value.trim();
+                const confirmPassword = confirmPasswordInput.value.trim();
+                const nickname = nicknameInput.value.trim();
+                
+                if (!username) {
+                    alert('请输入用户名');
+                    e.preventDefault();
+                    return;
+                }
+                
+                if (!password) {
+                    alert('请输入密码');
+                    e.preventDefault();
+                    return;
+                }
+                
+                if (password !== confirmPassword) {
+                    alert('两次输入的密码不一致');
+                    e.preventDefault();
+                    return;
+                }
+                
+                if (!nickname) {
+                    alert('请输入昵称');
+                    e.preventDefault();
+                    return;
+                }
+                
+                // 检查昵称是否可用
+                if (nicknameCheck.textContent.includes('✗')) {
+                    alert('昵称已被使用，请更换昵称');
+                    e.preventDefault();
+                    return;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

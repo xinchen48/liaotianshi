@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DaiP智能聊天室 - 聊天</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background-color: #f5f7fa;
+            background-image: none;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-image 1s ease-in-out;
+            position: relative;
+        }
+        
+        /* 添加半透明遮罩层以增强文本可读性 */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(255, 255, 255, 0.3);
+            z-index: -1;
+        }
+        
+        /* 确保容器在遮罩层之上 */
+        .chat-container {
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* 晴天背景 - 橙黄色 */
+        .chat-messages.weather-sunny {
+            background-color: #FFB347; /* 橙黄色 */
+            background-image: none;
+        }
+        
+        /* 多云背景 - 灰白色 */
+        .chat-messages.weather-cloudy {
+            background-color: #F5F5F5; /* 灰白色 */
+            background-image: none;
+        }
+        
+        /* 雨天背景 - 天蓝色 */
+        .chat-messages.weather-rainy {
+            background-color: #87CEEB; /* 天蓝色 */
+            background-image: none;
+        }
+        
+        /* 雪天背景 - 雪白色 */
+        .chat-messages.weather-snowy {
+            background-color: #FFFFFF; /* 雪白色 */
+            background-image: none;
+        }
+        
+        /* 阴天背景 - 暗灰色 */
+        .chat-messages.weather-overcast {
+            background-color: #A9A9A9; /* 暗灰色 */
+            background-image: none;
+        }
+        
+        /* 确保消息气泡在不同背景色下依然清晰可见 */
+        .chat-messages.weather-sunny .message-bubble,
+        .chat-messages.weather-snowy .message-bubble {
+            opacity: 0.95;
+        }
+        .chat-messages.weather-overcast .message-bubble {
+            opacity: 0.98;
+        }
+        
+        .chat-container {
+            display: flex;
+            height: 100vh;
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* 左侧用户列表 */
+        .users-sidebar {
+            width: 250px;
+            background-color: #f8f9fa;
+            border-right: 1px solid #dee2e6;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sidebar-header {
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .online-users-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        
+        .user-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            transition: background-color 0.2s ease;
+            background-color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        
+        .user-item:hover {
+            background-color: #e9ecef;
+        }
+        
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            margin-right: 10px;
+        }
+        
+        .user-name {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .user-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #4caf50;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+        
+        /* 右侧聊天区域 */
+        .chat-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0; /* 防止flex子元素溢出 */
+        }
+        
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chat-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+        
+        .chat-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        
+        .online-count {
+            background-color: rgba(255, 255, 255, 0.2);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 14px;
+        }
+        
+        .exit-button {
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .exit-button:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .message-system {
+            text-align: center;
+            color: #888;
+            font-size: 14px;
+            padding: 8px;
+            background-color: #f8f9fa;
+            border-radius: 15px;
+            align-self: center;
+        }
+        
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+            position: relative;
+        }
+        
+        .message-own {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .message-other {
+            align-self: flex-start;
+            background-color: #f0f0f0;
+            color: #333;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-ai {
+            align-self: flex-start;
+            background-color: #e3f2fd;
+            color: #1565c0;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-info {
+            display: flex;
+            gap: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .message-info-own {
+            justify-content: flex-end;
+        }
+        
+        .message-info-other {
+            justify-content: flex-start;
+        }
+        
+        .message-nickname {
+            font-weight: 600;
+        }
+        
+        .message-timestamp {
+            opacity: 0.7;
+        }
+        
+        .movie-container {
+            background-color: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            max-width: 90%;
+        }
+        
+        .movie-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .movie-player {
+            width: 400px;
+            height: 400px;
+            position: relative;
+            background-color: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .movie-player iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        @media (max-width: 768px) {
+            .movie-player {
+                width: 100%;
+                height: 250px;
+            }
+        }
+        
+        /* 音乐卡片样式 */
+        .music-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            padding: 20px;
+            color: white;
+            max-width: 400px;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.3);
+        }
+        
+        .music-info {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .music-cover {
+            width: 80px;
+            height: 80px;
+            border-radius: 8px;
+            background-color: #f0f0f0;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        
+        .music-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .music-details {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .music-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .music-artist {
+            font-size: 14px;
+            opacity: 0.9;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .music-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .music-progress-container {
+            flex: 1;
+            height: 4px;
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 2px;
+            margin-right: 15px;
+            cursor: pointer;
+            position: relative;
+        }
+        
+        .music-progress {
+            height: 100%;
+            background-color: white;
+            border-radius: 2px;
+            width: 0;
+        }
+        
+        .music-controls-buttons {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .music-control-btn {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            transition: all 0.3s ease;
+        }
+        
+        .music-control-btn:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .music-control-btn.play {
+            font-size: 24px;
+        }
+        
+        .music-time {
+            font-size: 12px;
+            opacity: 0.8;
+            min-width: 40px;
+        }
+        
+        @media (max-width: 768px) {
+            .music-container {
+                max-width: 100%;
+            }
+            
+            .music-info {
+                flex-direction: column;
+                align-items: center;
+                text-align: center;
+            }
+            
+            .music-cover {
+                width: 100px;
+                height: 100px;
+            }
+            
+            .music-controls {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .music-progress-container {
+                width: 100%;
+                margin-right: 0;
+            }
+        }
+        
+
+        
+        .chat-input-area {
+            padding: 20px;
+            border-top: 1px solid #e1e5e9;
+            background-color: white;
+        }
+        
+        .input-container {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .message-input {
+            flex: 1;
+            padding: 12px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 25px;
+            font-size: 16px;
+            resize: none;
+            height: 45px;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+        
+        .message-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .send-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 25px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .send-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .emoji-picker {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        
+        .emoji-item {
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 5px;
+            transition: all 0.2s ease;
+        }
+        
+        .emoji-item:hover {
+            background-color: #e1e5e9;
+            transform: scale(1.2);
+        }
+        
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 100vh;
+            }
+            
+            .chat-header {
+                padding: 15px;
+            }
+            
+            .chat-title {
+                font-size: 18px;
+            }
+            
+            .chat-messages {
+                padding: 15px;
+            }
+            
+            .message-bubble {
+                max-width: 85%;
+            }
+            
+            .chat-input-area {
+                padding: 15px;
+            }
+        }
+    /* 新闻相关样式 */
+        .news-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 10px 0;
+            color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .news-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .news-header h3 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .news-video-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .news-video-container {
+            background-color: #000;
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+        
+        .news-video-container h4 {
+            color: #fff;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        
+        .news-video-timer {
+            color: #fff;
+            font-size: 12px;
+            margin-top: 10px;
+            opacity: 0.8;
+        }
+        
+        .news-video-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .news-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .news-item {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            transition: background 0.3s ease;
+        }
+        
+        .news-item:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .news-rank {
+            font-size: 18px;
+            font-weight: bold;
+            margin-right: 10px;
+            width: 24px;
+            text-align: center;
+            color: #ffd700;
+        }
+        
+        .news-content {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .news-title {
+            font-weight: 500;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .news-hot {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        
+        .news-image {
+            margin-left: 10px;
+            width: 80px;
+            height: 60px;
+            overflow: hidden;
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+        
+        .news-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+        
+        .news-item:hover .news-image img {
+            transform: scale(1.1);
+        }
+        
+        .news-video-container {
+            text-align: center;
+            padding: 15px;
+        }
+        
+        .news-video-container h4 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        
+        .news-video-container iframe {
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .news-video-timer {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .news-header {
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+            }
+            
+            .news-video-btn {
+                align-self: flex-end;
+            }
+            
+            .news-item {
+                flex-wrap: wrap;
+            }
+            
+            .news-content {
+                margin-bottom: 10px;
+            }
+            
+            .news-image {
+                margin-left: 0;
+                width: 100%;
+                height: 100px;
+            }
+            
+            .news-video-container iframe {
+                width: 100% !important;
+                height: auto !important;
+                aspect-ratio: 1 / 1;
+            }
+        }
+        
+        </style>
+    </head>
+<body>
+    <div class="chat-container">
+        <!-- 左侧用户列表 -->
+        <div class="users-sidebar">
+            <div class="sidebar-header">在线用户</div>
+            <div id="online-users-list" class="online-users-list"></div>
+        </div>
+        
+        <!-- 右侧聊天区域 -->
+        <div class="chat-content">
+            <div class="chat-header">
+                <div class="chat-title">DaiP智能聊天室</div>
+                <div class="chat-info">
+                    <div id="online-count" class="online-count">在线: 0</div>
+                    <button id="exit-button" class="exit-button">退出</button>
+                </div>
+            </div>
+        
+        <div id="chat-messages" class="chat-messages">
+            <div class="message-system">欢迎来到DaiP智能聊天室！</div>
+            <div class="message-system">使用@电影URL观看电影，使用@川小农与AI聊天</div>
+        </div>
+        
+        <div class="chat-input-area">
+            <div class="input-container">
+                <textarea id="message-input" class="message-input" placeholder="请输入消息..." rows="1"></textarea>
+                <button id="send-button" class="send-button" disabled>发送</button>
+            </div>
+            <div id="emoji-picker" class="emoji-picker">
+                <!-- 常用emoji -->
+                <span class="emoji-item">😊</span>
+                <span class="emoji-item">😂</span>
+                <span class="emoji-item">❤️</span>
+                <span class="emoji-item">👍</span>
+                <span class="emoji-item">🎉</span>
+                <span class="emoji-item">🔥</span>
+                <span class="emoji-item">😎</span>
+                <span class="emoji-item">🤔</span>
+                <span class="emoji-item">😢</span>
+                <span class="emoji-item">😡</span>
+                <span class="emoji-item">🤩</span>
+                <span class="emoji-item">👏</span>
+                <span class="emoji-item">🙏</span>
+                <span class="emoji-item">😍</span>
+                <span class="emoji-item">🤣</span>
+            </div>
+        </div>
+        </div>
+    </div>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 直接使用模板变量，不再从URL参数获取
+            const nickname = "{{ nickname }}";
+            const server = "{{ server }}";
+            
+            const chatMessages = document.getElementById('chat-messages');
+            const messageInput = document.getElementById('message-input');
+            const sendButton = document.getElementById('send-button');
+            const exitButton = document.getElementById('exit-button');
+            const onlineCount = document.getElementById('online-count');
+            const onlineUsersList = document.getElementById('online-users-list');
+            const emojiItems = document.querySelectorAll('.emoji-item');
+            
+            // WebSocket连接
+            const socket = io();
+            
+            // 连接成功后加入房间
+            socket.on('connect', function() {
+                console.log('WebSocket连接成功');
+                socket.emit('join_room', { nickname: nickname });
+            });
+            
+            // 更新在线用户列表
+            function updateUsersList(users) {
+                onlineUsersList.innerHTML = '';
+                
+                users.forEach(user => {
+                    const userItem = document.createElement('div');
+                    userItem.className = 'user-item';
+                    
+                    // 创建头像（显示昵称首字母）
+                    const avatar = document.createElement('div');
+                    avatar.className = 'user-avatar';
+                    avatar.textContent = user.charAt(0).toUpperCase();
+                    
+                    // 创建用户名
+                    const userName = document.createElement('div');
+                    userName.className = 'user-name';
+                    userName.textContent = user;
+                    
+                    // 创建在线状态指示器
+                    const status = document.createElement('div');
+                    status.className = 'user-status';
+                    
+                    userItem.appendChild(avatar);
+                    userItem.appendChild(userName);
+                    userItem.appendChild(status);
+                    onlineUsersList.appendChild(userItem);
+                });
+            }
+            
+            // 加入房间成功
+            socket.on('join_success', function(data) {
+                console.log('加入房间成功', data);
+                onlineCount.textContent = `在线: ${data.online_count}`;
+                // 更新在线用户列表
+                if (data.online_users) {
+                    updateUsersList(data.online_users);
+                }
+            });
+            
+            // 加入房间失败
+            socket.on('join_error', function(data) {
+                alert(data.message);
+                window.location.href = '/';
+            });
+            
+            // 新消息处理
+            socket.on('new_message', function(message) {
+                displayMessage(message);
+            });
+            
+            // 用户加入通知
+            socket.on('user_joined', function(data) {
+                displaySystemMessage(`${data.nickname} 加入了聊天室`);
+                onlineCount.textContent = `在线: ${data.online_count}`;
+                // 更新在线用户列表
+                if (data.online_users) {
+                    updateUsersList(data.online_users);
+                }
+            });
+            
+            // 用户离开通知
+            socket.on('user_left', function(data) {
+                displaySystemMessage(`${data.nickname} 离开了聊天室`);
+                onlineCount.textContent = `在线: ${data.online_count}`;
+                // 更新在线用户列表
+                if (data.online_users) {
+                    updateUsersList(data.online_users);
+                }
+            });
+            
+            // 显示系统消息
+            function displaySystemMessage(text) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'message-system';
+                messageDiv.textContent = text;
+                chatMessages.appendChild(messageDiv);
+                scrollToBottom();
+            }
+            
+            // 当前正在播放的音频
+            let currentAudio = null;
+            let currentAudioElement = null;
+            
+            // 显示消息
+            function displayMessage(message) {
+                const isOwnMessage = message.nickname === nickname;
+                const messageWrapper = document.createElement('div');
+                messageWrapper.className = 'message-wrapper';
+                
+                if (message.type === 'movie') {
+                    // 电影消息
+                    const movieContainer = document.createElement('div');
+                    movieContainer.className = `message-bubble ${isOwnMessage ? 'message-own' : 'message-other'}`;
+                    movieContainer.innerHTML = `
+                        <div class="movie-title">电影播放</div>
+                        <div class="movie-player">
+                            <iframe src="${message.message}" allowfullscreen></iframe>
+                        </div>
+                    `;
+                    messageWrapper.appendChild(movieContainer);
+                    
+                    const messageInfo = document.createElement('div');
+                    messageInfo.className = `message-info ${isOwnMessage ? 'message-info-own' : 'message-info-other'}`;
+                    if (!isOwnMessage) {
+                        messageInfo.innerHTML = `<span class="message-nickname">${message.nickname}</span>`;
+                    }
+                    messageInfo.innerHTML += `<span class="message-timestamp">${message.timestamp}</span>`;
+                    messageWrapper.appendChild(messageInfo);
+                } else if (message.type === 'weather') {
+                    // 天气消息
+                    const weatherBubble = document.createElement('div');
+                    weatherBubble.className = 'message-system';
+                    weatherBubble.textContent = message.message;
+                    messageWrapper.appendChild(weatherBubble);
+                    
+                    // 更新背景样式
+                    updateWeatherBackground(message.weather_type);
+                } else if (message.type === 'music') {
+                    // 音乐消息
+                    const musicContainer = document.createElement('div');
+                    musicContainer.className = 'music-container';
+                    
+                    // 创建音乐信息HTML
+                    const coverImage = message.image ? `<img src="${message.image}" alt="${message.song}">` : '<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: #667eea;">🎵</div>';
+                    
+                    musicContainer.innerHTML = `
+                        <div class="music-info">
+                            <div class="music-cover">
+                                ${coverImage}
+                            </div>
+                            <div class="music-details">
+                                <div class="music-title">${message.song}</div>
+                                <div class="music-artist">${message.singer}</div>
+                            </div>
+                        </div>
+                        <div class="music-controls">
+                            <div class="music-progress-container">
+                                <div class="music-progress"></div>
+                            </div>
+                            <div class="music-time">00:00 / 00:00</div>
+                            <div class="music-controls-buttons">
+                                <button class="music-control-btn play" data-url="${message.url}">
+                                    ▶️
+                                </button>
+                                <button class="music-control-btn pause" data-url="${message.url}" style="display: none;">
+                                    ⏸️
+                                </button>
+                                <button class="music-control-btn stop" data-url="${message.url}">
+                                    ⏹️
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    messageWrapper.appendChild(musicContainer);
+                    
+                    // 添加消息信息
+                    const messageInfo = document.createElement('div');
+                    messageInfo.className = `message-info ${isOwnMessage ? 'message-info-own' : 'message-info-other'}`;
+                    if (!isOwnMessage) {
+                        messageInfo.innerHTML = `<span class="message-nickname">${message.nickname}</span>`;
+                    }
+                    messageInfo.innerHTML += `<span class="message-timestamp">${message.timestamp}</span>`;
+                    messageWrapper.appendChild(messageInfo);
+                } else if (message.type === 'news') {
+                    // 新闻消息
+                    const newsContainer = document.createElement('div');
+                    newsContainer.className = 'news-container';
+                    
+                    // 创建新闻标题
+                    const newsHeader = document.createElement('div');
+                    newsHeader.className = 'news-header';
+                    newsHeader.innerHTML = `
+                        <h3>📰 今日热点新闻</h3>
+                        <button class="news-video-btn" data-url="${message.video_url}">🎬 查看今日60秒新闻</button>
+                    `;
+                    newsContainer.appendChild(newsHeader);
+                    
+                    // 创建新闻列表
+                    const newsList = document.createElement('div');
+                    newsList.className = 'news-list';
+                    
+                    message.news.forEach((item, index) => {
+                        const newsItem = document.createElement('div');
+                        newsItem.className = 'news-item';
+                        newsItem.innerHTML = `
+                            <div class="news-rank">${index + 1}</div>
+                            <div class="news-content">
+                                <div class="news-title">${item.title}</div>
+                                <div class="news-hot">🔥 ${item.hot}</div>
+                            </div>
+                            <div class="news-image">
+                                <img src="${item.image}" alt="${item.title}">
+                            </div>
+                        `;
+                        newsList.appendChild(newsItem);
+                    });
+                    
+                    newsContainer.appendChild(newsList);
+                    messageWrapper.appendChild(newsContainer);
+                    
+                    // 添加消息信息
+                    const messageInfo = document.createElement('div');
+                    messageInfo.className = `message-info ${isOwnMessage ? 'message-info-own' : 'message-info-other'}`;
+                    if (!isOwnMessage) {
+                        messageInfo.innerHTML = `<span class="message-nickname">${message.nickname}</span>`;
+                    }
+                    messageInfo.innerHTML += `<span class="message-timestamp">${message.timestamp}</span>`;
+                    messageWrapper.appendChild(messageInfo);
+                } else {
+                    // 文本消息或AI消息
+                    const messageBubble = document.createElement('div');
+                    messageBubble.className = `message-bubble ${isOwnMessage ? 'message-own' : message.type === 'ai' ? 'message-ai' : 'message-other'}`;
+                    messageBubble.textContent = message.message;
+                    messageWrapper.appendChild(messageBubble);
+                    
+                    const messageInfo = document.createElement('div');
+                    messageInfo.className = `message-info ${isOwnMessage ? 'message-info-own' : 'message-info-other'}`;
+                    if (!isOwnMessage) {
+                        messageInfo.innerHTML = `<span class="message-nickname">${message.nickname}</span>`;
+                    }
+                    messageInfo.innerHTML += `<span class="message-timestamp">${message.timestamp}</span>`;
+                    messageWrapper.appendChild(messageInfo);
+                }
+                
+                chatMessages.appendChild(messageWrapper);
+                scrollToBottom();
+                
+                // 如果是音乐消息，设置音乐控制
+                if (message.type === 'music') {
+                    // 延迟设置控制，确保DOM已更新
+                    setTimeout(setupMusicControls, 10);
+                }
+                
+                // 如果是新闻消息，设置视频按钮控制
+                if (message.type === 'news') {
+                    // 延迟设置控制，确保DOM已更新
+                    setTimeout(setupNewsVideoControls, 10);
+                }
+            }
+            
+            // 设置新闻视频按钮控制
+            function setupNewsVideoControls() {
+                // 为所有新闻视频按钮添加事件监听
+                document.querySelectorAll('.news-video-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const videoUrl = this.getAttribute('data-url');
+                        // 创建视频播放消息
+                        const videoMessageWrapper = document.createElement('div');
+                        videoMessageWrapper.className = 'message-wrapper';
+                        
+                        const videoContainer = document.createElement('div');
+                         videoContainer.className = 'message-bubble message-other';
+                         videoContainer.innerHTML = `
+                             <div class="news-video-container">
+                                 <h4>今日60秒新闻</h4>
+                                 <iframe src="https://m.v.qq.com/x/m/play?cid=&vid=b30905gxb3d" width="400" height="400" frameborder="0" allowfullscreen allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; microphone" sandbox="allow-same-origin allow-scripts allow-popups allow-forms allow-pointer-lock" style="object-fit: contain; width: 100%; height: 300px;" loading="eager"></iframe>
+                                 <div class="news-video-timer">视频将在60秒后自动关闭</div>
+                             </div>
+                         `;
+                        videoMessageWrapper.appendChild(videoContainer);
+                        
+                        const messageInfo = document.createElement('div');
+                        messageInfo.className = 'message-info message-info-other';
+                        messageInfo.innerHTML = `<span class="message-nickname">系统</span><span class="message-timestamp">${new Date().toLocaleString()}</span>`;
+                        videoMessageWrapper.appendChild(messageInfo);
+                        
+                        chatMessages.appendChild(videoMessageWrapper);
+                        scrollToBottom();
+                        
+                        // 设置60秒后自动移除视频
+                        setTimeout(() => {
+                            if (videoMessageWrapper.parentNode) {
+                                videoMessageWrapper.style.opacity = '0.5';
+                                setTimeout(() => {
+                                    if (videoMessageWrapper.parentNode) {
+                                        chatMessages.removeChild(videoMessageWrapper);
+                                    }
+                                }, 1000);
+                            }
+                        }, 60000);
+                    });
+                });
+            }
+            
+            // 更新天气背景
+            function updateWeatherBackground(weatherType) {
+                // 获取聊天消息区域
+                const chatMessagesDiv = document.getElementById('chat-messages');
+                
+                // 移除所有天气相关的类
+                chatMessagesDiv.classList.remove('weather-sunny', 'weather-cloudy', 'weather-rainy', 'weather-snowy', 'weather-overcast');
+                
+                // 根据天气类型添加对应的类
+                if (weatherType === '晴') {
+                    chatMessagesDiv.classList.add('weather-sunny');
+                } else if (weatherType === '多云') {
+                    chatMessagesDiv.classList.add('weather-cloudy');
+                } else if (weatherType === '雨') {
+                    chatMessagesDiv.classList.add('weather-rainy');
+                } else if (weatherType === '雪') {
+                    chatMessagesDiv.classList.add('weather-snowy');
+                } else if (weatherType === '阴') {
+                    chatMessagesDiv.classList.add('weather-overcast');
+                }
+            }
+            
+            // 滚动到底部
+            function scrollToBottom() {
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            // 发送消息
+            function sendMessage() {
+                const message = messageInput.value.trim();
+                if (message) {
+                    socket.emit('send_message', {
+                        nickname: nickname,
+                        message: message
+                    });
+                    messageInput.value = '';
+                    sendButton.disabled = true;
+                    
+
+                }
+            }
+            
+            // 输入框事件监听
+            messageInput.addEventListener('input', function() {
+                sendButton.disabled = this.value.trim().length === 0;
+                // 自动调整输入框高度
+                this.style.height = 'auto';
+                this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+            });
+            
+            messageInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    sendMessage();
+                }
+            });
+            
+            // 发送按钮点击事件
+            sendButton.addEventListener('click', sendMessage);
+            
+            // 退出按钮点击事件
+            exitButton.addEventListener('click', function() {
+                if (confirm('确定要退出聊天室吗？')) {
+                    socket.disconnect();
+                    window.location.href = '/logout';
+                }
+            });
+            
+            // Emoji点击事件
+            emojiItems.forEach(emoji => {
+                emoji.addEventListener('click', function() {
+                    messageInput.value += this.textContent;
+                    messageInput.focus();
+                    sendButton.disabled = false;
+                    // 调整输入框高度
+                    messageInput.style.height = 'auto';
+                    messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + 'px';
+                });
+            });
+            
+            // 音乐播放控制
+            function setupMusicControls() {
+                // 为所有音乐播放按钮添加事件监听
+                document.querySelectorAll('.music-control-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const url = this.getAttribute('data-url');
+                        const container = this.closest('.music-container');
+                        const playBtn = container.querySelector('.music-control-btn.play');
+                        const pauseBtn = container.querySelector('.music-control-btn.pause');
+                        const progressBar = container.querySelector('.music-progress');
+                        const timeDisplay = container.querySelector('.music-time');
+                        const progressContainer = container.querySelector('.music-progress-container');
+                        
+                        // 停止当前正在播放的其他音频
+                        if (currentAudio && currentAudio !== url) {
+                            stopAllAudio();
+                        }
+                        
+                        if (this.classList.contains('play')) {
+                            // 播放音乐
+                            if (!currentAudioElement || currentAudio !== url) {
+                                currentAudio = url;
+                                currentAudioElement = new Audio(url);
+                                
+                                // 更新进度条和时间显示
+                                currentAudioElement.addEventListener('timeupdate', function() {
+                                    updateProgress(currentAudioElement, progressBar, timeDisplay);
+                                });
+                                
+                                // 音乐结束时重置
+                                currentAudioElement.addEventListener('ended', function() {
+                                    resetPlayer(container);
+                                });
+                                
+                                // 错误处理
+                                currentAudioElement.addEventListener('error', function() {
+                                    alert('音乐加载失败');
+                                    resetPlayer(container);
+                                });
+                                
+                                // 监听音乐元数据加载完成事件
+                                currentAudioElement.addEventListener('loadedmetadata', function() {
+                                    updateProgress(currentAudioElement, progressBar, timeDisplay);
+                                });
+                            }
+                            
+                            // 开始播放
+                            currentAudioElement.play();
+                            playBtn.style.display = 'none';
+                            pauseBtn.style.display = 'inline';
+                        } else if (this.classList.contains('pause')) {
+                            // 暂停音乐
+                            if (currentAudioElement) {
+                                currentAudioElement.pause();
+                                playBtn.style.display = 'inline';
+                                pauseBtn.style.display = 'none';
+                            }
+                        } else if (this.classList.contains('stop')) {
+                            // 停止音乐
+                            stopAllAudio();
+                            resetPlayer(container);
+                        }
+                    });
+                });
+                
+                // 为进度条添加点击事件
+                document.querySelectorAll('.music-progress-container').forEach(container => {
+                    container.addEventListener('click', function(e) {
+                        if (!currentAudioElement) return;
+                        
+                        const progressBar = this.querySelector('.music-progress');
+                        const timeDisplay = this.parentElement.querySelector('.music-time');
+                        const rect = this.getBoundingClientRect();
+                        const clickX = e.clientX - rect.left;
+                        const duration = currentAudioElement.duration;
+                        const seekTime = (clickX / this.offsetWidth) * duration;
+                        
+                        currentAudioElement.currentTime = seekTime;
+                        updateProgress(currentAudioElement, progressBar, timeDisplay);
+                    });
+                });
+            }
+            
+            // 更新进度条
+            function updateProgress(audio, progressBar, timeDisplay) {
+                const duration = audio.duration;
+                const currentTime = audio.currentTime;
+                
+                if (!isNaN(duration)) {
+                    const progress = (currentTime / duration) * 100;
+                    progressBar.style.width = progress + '%';
+                    
+                    // 更新时间显示
+                    timeDisplay.textContent = formatTime(currentTime) + ' / ' + formatTime(duration);
+                }
+            }
+            
+            // 格式化时间
+            function formatTime(seconds) {
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = Math.floor(seconds % 60);
+                return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+            }
+            
+            // 停止所有音频
+            function stopAllAudio() {
+                if (currentAudioElement) {
+                    currentAudioElement.pause();
+                    currentAudioElement.currentTime = 0;
+                    currentAudioElement = null;
+                    currentAudio = null;
+                    
+                    // 重置所有播放按钮
+                    document.querySelectorAll('.music-control-btn.play').forEach(btn => {
+                        btn.style.display = 'inline';
+                    });
+                    document.querySelectorAll('.music-control-btn.pause').forEach(btn => {
+                        btn.style.display = 'none';
+                    });
+                    document.querySelectorAll('.music-progress').forEach(progress => {
+                        progress.style.width = '0%';
+                    });
+                    document.querySelectorAll('.music-time').forEach(time => {
+                        time.textContent = '00:00 / 00:00';
+                    });
+                }
+            }
+            
+            // 重置播放器状态
+            function resetPlayer(container) {
+                const playBtn = container.querySelector('.music-control-btn.play');
+                const pauseBtn = container.querySelector('.music-control-btn.pause');
+                const progressBar = container.querySelector('.music-progress');
+                const timeDisplay = container.querySelector('.music-time');
+                
+                playBtn.style.display = 'inline';
+                pauseBtn.style.display = 'none';
+                
+                if (currentAudioElement && container.querySelector(`.music-control-btn[data-url="${currentAudio}"]`)) {
+                    currentAudioElement.currentTime = 0;
+                    progressBar.style.width = '0%';
+                    timeDisplay.textContent = '00:00 / 00:00';
+                }
+            }
+            
+            // 优化音乐控制按钮的事件监听，避免重复绑定
+            function setupMusicControls() {
+                // 移除之前可能存在的事件监听器
+                const controls = document.querySelectorAll('.music-control-btn');
+                controls.forEach(btn => {
+                    // 克隆按钮以移除所有事件监听器
+                    const newBtn = btn.cloneNode(true);
+                    btn.parentNode.replaceChild(newBtn, btn);
+                    
+                    // 添加新的事件监听器
+                    newBtn.addEventListener('click', handleMusicControlClick);
+                });
+                
+                // 为进度条添加点击事件（移除旧的监听器）
+                const progressContainers = document.querySelectorAll('.music-progress-container');
+                progressContainers.forEach(container => {
+                    const newContainer = container.cloneNode(true);
+                    container.parentNode.replaceChild(newContainer, container);
+                    
+                    newContainer.addEventListener('click', handleProgressClick);
+                });
+            }
+            
+            // 音乐控制按钮点击处理函数
+            function handleMusicControlClick() {
+                const url = this.getAttribute('data-url');
+                const container = this.closest('.music-container');
+                const playBtn = container.querySelector('.music-control-btn.play');
+                const pauseBtn = container.querySelector('.music-control-btn.pause');
+                const progressBar = container.querySelector('.music-progress');
+                const timeDisplay = container.querySelector('.music-time');
+                
+                // 停止当前正在播放的其他音频
+                if (currentAudio && currentAudio !== url) {
+                    stopAllAudio();
+                }
+                
+                if (this.classList.contains('play')) {
+                    // 播放音乐
+                    playMusic(url, container, progressBar, timeDisplay);
+                } else if (this.classList.contains('pause')) {
+                    // 暂停音乐
+                    if (currentAudioElement) {
+                        currentAudioElement.pause();
+                        playBtn.style.display = 'inline';
+                        pauseBtn.style.display = 'none';
+                    }
+                } else if (this.classList.contains('stop')) {
+                    // 停止音乐
+                    stopAllAudio();
+                    resetPlayer(container);
+                }
+            }
+            
+            // 播放音乐函数
+            function playMusic(url, container, progressBar, timeDisplay) {
+                if (!currentAudioElement || currentAudio !== url) {
+                    currentAudio = url;
+                    currentAudioElement = new Audio(url);
+                    
+                    // 更新进度条和时间显示
+                    currentAudioElement.addEventListener('timeupdate', function() {
+                        updateProgress(currentAudioElement, progressBar, timeDisplay);
+                    });
+                    
+                    // 音乐结束时重置
+                    currentAudioElement.addEventListener('ended', function() {
+                        resetPlayer(container);
+                    });
+                    
+                    // 错误处理
+                    currentAudioElement.addEventListener('error', function() {
+                        console.error('音乐加载失败:', currentAudioElement.error.code);
+                        alert('音乐加载失败，请检查网络连接或音乐链接');
+                        resetPlayer(container);
+                    });
+                    
+                    // 监听音乐元数据加载完成事件
+                    currentAudioElement.addEventListener('loadedmetadata', function() {
+                        updateProgress(currentAudioElement, progressBar, timeDisplay);
+                    });
+                }
+                
+                // 开始播放（添加错误处理）
+                currentAudioElement.play().then(() => {
+                    const playBtn = container.querySelector('.music-control-btn.play');
+                    const pauseBtn = container.querySelector('.music-control-btn.pause');
+                    playBtn.style.display = 'none';
+                    pauseBtn.style.display = 'inline';
+                }).catch(error => {
+                    console.error('播放失败:', error);
+                    alert('播放失败: ' + error.message);
+                });
+            }
+            
+            // 进度条点击处理函数
+            function handleProgressClick(e) {
+                if (!currentAudioElement) return;
+                
+                const progressBar = this.querySelector('.music-progress');
+                const timeDisplay = this.parentElement.querySelector('.music-time');
+                const rect = this.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const duration = currentAudioElement.duration;
+                const seekTime = (clickX / this.offsetWidth) * duration;
+                
+                currentAudioElement.currentTime = seekTime;
+                updateProgress(currentAudioElement, progressBar, timeDisplay);
+            }
+            
+            // 页面关闭前断开连接
+            window.addEventListener('beforeunload', function() {
+                socket.disconnect();
+                // 停止音频播放
+                stopAllAudio();
+            });
+        });
+    </script>
+    
+    <!-- Socket.IO客户端库 -->
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</body>
+</html>
